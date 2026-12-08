@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Melody Garden</title>
+  <style>
+    :root {
+      --ink: #29483b;
+      --muted: #6d8878;
+      --cream: #fffdf5;
+      --leaf: #7da886;
+      --deep: #426b51;
+      --pink: #f4b9c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+      background: #edf5e9;
+    }
+    button { font: inherit; }
+    .page { max-width: 1180px; margin: auto; padding: 24px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 16px; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -1.5px; color: #365d45; }
+    .subtitle { margin: 5px 0 0; color: var(--muted); }
+    .pill {
+      border: 1px solid #cfe0cf; border-radius: 999px; padding: 8px 13px;
+      color: #55745d; background: #f8fcf4; font-size: .85rem; white-space: nowrap;
+    }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; }
+    .garden-card, .panel {
+      background: rgba(255,255,255,.78); border: 1px solid #dce9d9;
+      border-radius: 24px; box-shadow: 0 12px 35px rgba(55,91,64,.08);
+      overflow: hidden;
+    }
+    .garden-top {
+      padding: 17px 20px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; background: #f8fcf4;
+    }
+    .garden-top h2 { margin: 0; font-size: 1.05rem; }
+    .stats { color: var(--muted); font-size: .88rem; }
+    #garden {
+      position: relative; height: min(63vh, 560px); min-height: 380px; overflow: hidden;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 15% 20%, rgba(255,255,255,.85) 0 2%, transparent 2.5%),
+        radial-gradient(ellipse at 80% 14%, rgba(255,255,255,.75) 0 2%, transparent 2.5%),
+        linear-gradient(180deg, #cce8ee 0%, #e6f2df 55%, #b8d8a8 100%);
+    }
+    .sun {
+      position: absolute; width: 76px; height: 76px; border-radius: 50%;
+      background: #fff0b9; top: 35px; right: 9%; box-shadow: 0 0 45px #fff4c6;
+    }
+    .cloud { position: absolute; width: 105px; height: 28px; border-radius: 30px; background: rgba(255,255,255,.65); top: 90px; left: 12%; }
+    .cloud:before, .cloud:after { content:""; position:absolute; background:inherit; border-radius:50%; }
+    .cloud:before { width:40px; height:40px; left:16px; top:-18px; }
+    .cloud:after { width:50px; height:50px; right:15px; top:-25px; }
+    .hill {
+      position: absolute; z-index: -1; bottom: -95px; width: 75%; height: 210px;
+      border-radius: 50% 50% 0 0; background: #a8cf98;
+    }
+    .hill.one { left: -15%; }
+    .hill.two { right: -20%; bottom: -120px; background: #91bf87; }
+    .ground {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 90px;
+      background: linear-gradient(#a5ce91, #8fbd7d);
+    }
+    .flower {
+      position: absolute; bottom: var(--base, 38px); left: var(--x, 50%);
+      transform: translateX(-50%); transform-origin: bottom center;
+      font-size: var(--size, 42px); line-height: 1;
+      animation: bloom .72s cubic-bezier(.2,.8,.2,1) both;
+      filter: drop-shadow(0 4px 2px rgba(52,88,53,.16));
+      user-select: none; pointer-events: none;
+    }
+    .flower:after {
+      content: ""; position: absolute; width: 4px; height: 35px; background: #56865a;
+      left: 50%; top: 80%; z-index: -1; border-radius: 5px;
+    }
+    @keyframes bloom {
+      0% { opacity: 0; transform: translateX(-50%) scale(.05) rotate(-12deg); }
+      65% { transform: translateX(-50%) scale(1.15) rotate(5deg); }
+      100% { opacity: 1; transform: translateX(-50%) scale(1) rotate(0); }
+    }
+    .empty-hint {
+      position: absolute; z-index: 2; top: 46%; left: 50%; transform: translate(-50%,-50%);
+      width: min(80%, 360px); text-align: center; color: #52745d;
+      background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.75);
+      padding: 16px 18px; border-radius: 18px; backdrop-filter: blur(6px);
+    }
+    .empty-hint strong { display: block; font-size: 1.05rem; margin-bottom: 5px; }
+    .side { display: flex; flex-direction: column; gap: 14px; }
+    .panel { padding: 17px; }
+    .panel h2 { font-size: 1rem; margin: 0 0 12px; }
+    .camera-wrap {
+      position: relative; background: #20392f; border-radius: 15px; overflow: hidden;
+      aspect-ratio: 4 / 3; display: grid; place-items: center;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: none; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+    .camera-placeholder { color: #e5f0e4; text-align: center; padding: 15px; font-size: .88rem; }
+    .camera-placeholder span { display: block; font-size: 2rem; margin-bottom: 7px; }
+    .controls { display: flex; gap: 8px; margin-top: 12px; }
+    .btn {
+      border: 0; border-radius: 13px; padding: 11px 14px; cursor: pointer;
+      background: #527e5d; color: white; font-weight: 700; flex: 1;
+      transition: transform .15s, opacity .15s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .btn.secondary { background: #e8f1e5; color: #42664b; }
+    .status { font-size: .83rem; line-height: 1.45; color: var(--muted); margin: 10px 0 0; min-height: 2.4em; }
+    .detected {
+      background: #f2f8ee; border-radius: 14px; padding: 12px; margin-top: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .detected small { display: block; color: var(--muted); }
+    #currentNote { font-size: 1.35rem; color: #426d4d; font-weight: 800; }
+    #fingerCount { font-size: 1.35rem; font-weight: 800; color: #426d4d; }
+    .note-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .note-item {
+      background: #f7faf3; border: 1px solid #e3eddf; border-radius: 12px;
+      padding: 8px; display: flex; gap: 8px; align-items: center; font-size: .84rem;
+    }
+    .note-item b { color: #426d4d; }
+    .note-flower { font-size: 1.2rem; }
+    .help { color: var(--muted); font-size: .82rem; line-height: 1.5; margin: 0; }
+    footer { text-align: center; color: #78907e; font-size: .78rem; padding: 18px 0 4px; }
+    @media (max-width: 850px) {
+      .layout { grid-template-columns: 1fr; }
+      .side { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .camera-panel { grid-row: span 2; }
+    }
+    @media (max-width: 560px) {
+      .page { padding: 15px; }
+      header { align-items: flex-start; flex-direction: column; }
+      .side { display: flex; }
+      #garden { min-height: 360px; height: 52vh; }
+      .garden-top { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1>Melody Garden <span aria-hidden="true">✿</span></h1>
+        <p class="subtitle">Raise your fingers, play a note, and let your garden bloom.</p>
+      </div>
+      <div class="pill">♪ A little garden made of music</div>
+    </header>
+
+    <section class="layout">
+      <div class="garden-card">
+        <div class="garden-top">
+          <h2>Your growing garden</h2>
+          <div class="stats"><span id="flowerCount">0</span> flowers · <span id="playedCount">0</span> notes played</div>
+        </div>
+        <div id="garden" aria-label="Your flower garden">
+          <div class="sun"></div><div class="cloud"></div>
+          <div class="hill one"></div><div class="hill two"></div><div class="ground"></div>
+          <div class="empty-hint" id="emptyHint">
+            <strong>Your garden is waiting 🌱</strong>
+            Start the camera, then raise 1–7 fingers to grow flowers.
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <section class="panel camera-panel">
+          <h2>Hand camera</h2>
+          <div class="camera-wrap">
+            <video id="webcam" playsinline muted></video>
+            <canvas id="overlay"></canvas>
+            <div class="camera-placeholder" id="cameraPlaceholder">
+              <span>📷</span>Camera preview will appear here
+            </div>
+          </div>
+          <div class="controls">
+            <button class="btn" id="startBtn">Start camera</button>
+            <button class="btn secondary" id="stopBtn" disabled>Stop</button>
+          </div>
+          <p class="status" id="status" role="status">Allow camera access when your browser asks. Use good lighting and keep both hands visible.</p>
+          <div class="detected">
+            <div><small>Fingers detected</small><span id="fingerCount">0</span></div>
+            <div style="text-align:right"><small>Current note</small><span id="currentNote">—</span></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Flower notes</h2>
+          <div class="note-list" id="noteList"></div>
+        </section>
+
+        <section class="panel">
+          <h2>How to play</h2>
+          <p class="help">
+            Show one or both hands to the camera. The app adds the raised fingers from both hands:
+            1 finger = Do, 2 = Re, up to 7 = Si. Lower all fingers briefly (0) before repeating
+            the same note. Keep your palms facing the camera for more reliable detection.
+          </p>
+        </section>
+      </aside>
+    </section>
+    <footer>Melody Garden · Camera processing runs in your browser. No video is uploaded by this page.</footer>
+  </main>
+
+  <script type="module">
+    import { HandLandmarker, FilesetResolver, DrawingUtils }
+      from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+    const NOTES = [
+      { count: 1, solfege: "Do", key: "C4", hz: 261.63, flower: "🌷", name: "Tulip", color: "#e99bb2" },
+      { count: 2, solfege: "Re", key: "D4", hz: 293.66, flower: "🌻", name: "Sunflower", color: "#efc85e" },
+      { count: 3, solfege: "Mi", key: "E4", hz: 329.63, flower: "🪻", name: "Lavender", color: "#a99ad9" },
+      { count: 4, solfege: "Fa", key: "F4", hz: 349.23, flower: "🌼", name: "Daisy", color: "#f2e8a0" },
+      { count: 5, solfege: "Sol", key: "G4", hz: 392.00, flower: "🌹", name: "Rose", color: "#e78b9d" },
+      { count: 6, solfege: "La", key: "A4", hz: 440.00, flower: "🪷", name: "Lotus", color: "#e9a7c8" },
+      { count: 7, solfege: "Si", key: "B4", hz: 493.88, flower: "💠", name: "Bluebell", color: "#91aee5" }
+    ];
+
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("overlay");
+    const ctx = canvas.getContext("2d");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const statusEl = document.getElementById("status");
+    const countEl = document.getElementById("fingerCount");
+    const noteEl = document.getElementById("currentNote");
+    const garden = document.getElementById("garden");
+    const emptyHint = document.getElementById("emptyHint");
+    const cameraPlaceholder = document.getElementById("cameraPlaceholder");
+
+    let handLandmarker = null;
+    let stream = null;
+    let running = false;
+    let lastVideoTime = -1;
+    let lastTriggeredCount = 0;
+    let lastTriggerAt = 0;
+    let stableCount = null;
+    let stableSince = 0;
+    let flowerCount = 0;
+    let playedCount = 0;
+    let audioContext = null;
+
+    document.getElementById("noteList").innerHTML = NOTES.map(n =>
+      `<div class="note-item"><span class="note-flower">${n.flower}</span><span><b>${n.solfege}</b> · ${n.key}<br><small>${n.name}</small></span></div>`
+    ).join("");
+
+    function setStatus(message) { statusEl.textContent = message; }
+
+    async function getLandmarker() {
+      if (handLandmarker) return handLandmarker;
+      setStatus("Loading hand-tracking model…");
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+      );
+      handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numHands: 2
+      });
+      return handLandmarker;
+    }
+
+    function fingerIsUp(landmarks, tip, pip) {
+      // In the mirrored camera preview, finger tips are normally closer to the top of the image.
+      return landmarks[tip].y < landmarks[pip].y - 0.025;
+    }
+
+    function countOneHand(landmarks, handedness) {
+      let count = 0;
+      // Four fingers: compare fingertip with its middle joint.
+      if (fingerIsUp(landmarks, 8, 6)) count++;
+      if (fingerIsUp(landmarks, 12, 10)) count++;
+      if (fingerIsUp(landmarks, 16, 14)) count++;
+      if (fingerIsUp(landmarks, 20, 18)) count++;
+
+      // Thumb: use x direction and handedness; this is an approximate open-thumb test.
+      const thumbTip = landmarks[4];
+      const thumbIp = landmarks[3];
+      const isRight = handedness === "Right";
+      const thumbOut = isRight
+        ? thumbTip.x < thumbIp.x - 0.035
+        : thumbTip.x > thumbIp.x + 0.035;
+      if (thumbOut) count++;
+      return count;
+    }
+
+    function playTone(note) {
+      if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === "suspended") audioContext.resume();
+
+      const now = audioContext.currentTime;
+      const master = audioContext.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.22, now + 0.025);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
+      master.connect(audioContext.destination);
+
+      // Two gentle partials make the simple synthesized tone feel less like a beep.
+      [1, 2].forEach((partial, index) => {
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = index === 0 ? "triangle" : "sine";
+        osc.frequency.value = note.hz * partial;
+        gain.gain.value = index === 0 ? 0.85 : 0.12;
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(now);
+        osc.stop(now + 1.08);
+      });
+    }
+
+    function growFlower(note) {
+      emptyHint.style.display = "none";
+      const flower = document.createElement("span");
+      flower.className = "flower";
+      flower.textContent = note.flower;
+      flower.setAttribute("aria-label", `${note.solfege} ${note.name}`);
+      const x = 8 + Math.random() * 84;
+      const size = 34 + Math.random() * 24;
+      const base = 25 + Math.random() * 62;
+      flower.style.setProperty("--x", `${x}%`);
+      flower.style.setProperty("--size", `${size}px`);
+      flower.style.setProperty("--base", `${base}px`);
+      garden.appendChild(flower);
+
+      // Keep the page light during longer play sessions.
+      const flowers = garden.querySelectorAll(".flower");
+      if (flowers.length > 65) flowers[0].remove();
+
+      flowerCount++;
+      playedCount++;
+      document.getElementById("flowerCount").textContent = flowerCount;
+      document.getElementById("playedCount").textContent = playedCount;
+      playTone(note);
+      noteEl.textContent = `${note.solfege} · ${note.key}`;
+    }
+
+    function handleFingerCount(total) {
+      countEl.textContent = total;
+      const now = performance.now();
+
+      if (total === 0) {
+        lastTriggeredCount = 0;
+        stableCount = null;
+        noteEl.textContent = "—";
+        return;
+      }
+
+      if (total > 7) {
+        noteEl.textContent = "—";
+        return;
+      }
+
+      if (stableCount !== total) {
+        stableCount = total;
+        stableSince = now;
+        return;
+      }
+
+      // Require a steady pose to avoid accidental notes from noisy tracking.
+      if (now - stableSince < 260) return;
+      if (lastTriggeredCount === total) return;
+      if (now - lastTriggerAt < 180) return;
+
+      const note = NOTES.find(n => n.count === total);
+      if (note) {
+        growFlower(note);
+        lastTriggeredCount = total;
+        lastTriggerAt = now;
+      }
+    }
+
+    function drawResults(result) {
+      const width = video.videoWidth;
+      const height = video.videoHeight;
+      if (!width || !height) return;
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      ctx.clearRect(0, 0, width, height);
+      const drawingUtils = new DrawingUtils(ctx);
+      for (const landmarks of result.landmarks || []) {
+        drawingUtils.drawConnectors(landmarks, HandLandmarker.HAND_CONNECTIONS, {
+          color: "#b9f2c5", lineWidth: 3
+        });
+        drawingUtils.drawLandmarks(landmarks, {
+          color: "#fff4bd", lineWidth: 1, radius: 3
+        });
+      }
+    }
+
+    async function detectLoop() {
+      if (!running) return;
+      if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        try {
+          const result = handLandmarker.detectForVideo(video, performance.now());
+          drawResults(result);
+          let total = 0;
+          for (let i = 0; i < (result.landmarks || []).length; i++) {
+            const handedness = result.handedness?.[i]?.[0]?.categoryName || "Right";
+            total += countOneHand(result.landmarks[i], handedness);
+          }
+          handleFingerCount(total);
+          if (!result.landmarks?.length) handleFingerCount(0);
+        } catch (error) {
+          console.error(error);
+        }
+      }
+      requestAnimationFrame(detectLoop);
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setStatus("Camera access needs HTTPS or localhost. Open this page through a local server (not file://).");
+        return;
+      }
+      startBtn.disabled = true;
+      try {
+        await getLandmarker();
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        video.style.display = "block";
+        cameraPlaceholder.style.display = "none";
+        running = true;
+        lastVideoTime = -1;
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        setStatus("Camera is on. Show both hands and raise 1–7 fingers in total.");
+        detectLoop();
+      } catch (error) {
+        console.error(error);
+        startBtn.disabled = false;
+        const message = error.name === "NotAllowedError"
+          ? "Camera permission was blocked. Allow camera access in your browser settings, then try again."
+          : error.name === "NotFoundError"
+            ? "No camera was found on this device."
+            : `Could not start camera: ${error.message || error}`;
+        setStatus(message);
+      }
+    }
+
+    function stopCamera() {
+      running = false;
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      stream = null;
+      video.srcObject = null;
+      video.style.display = "none";
+      cameraPlaceholder.style.display = "block";
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      countEl.textContent = "0";
+      noteEl.textContent = "—";
+      lastTriggeredCount = 0;
+      stableCount = null;
+      setStatus("Camera stopped. Start it again whenever you want to play.");
+    }
+
+    startBtn.addEventListener("click", startCamera);
+    stopBtn.addEventListener("click", stopCamera);
+    window.addEventListener("beforeunload", () => {
+      if (stream) stream.getTracks().forEach(track => track.stop());
+    });
+  </script>
+</body>
+</html>
